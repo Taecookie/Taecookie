@@ -1,23 +1,30 @@
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from config import settings
+from sqlalchemy.ext.declarative import declarative_base
 
-# 커넥션 풀 설정 포함
-engine = create_engine(
-    settings.DATABASE_URL,
-    pool_recycle=3600,
-    pool_size=10,
-    max_overflow=20
+# MySQL (docker-compose 서비스 기준)
+USER = "root"
+PASSWORD = "root"
+HOST = "mysql"          # ❗ IP 아님, docker-compose 서비스 이름
+PORT = "3306"
+DB_NAME = "test_db2"
+
+DB_URL = (
+    f"mysql+pymysql://{USER}:{PASSWORD}"
+    f"@{HOST}:{PORT}/{DB_NAME}"
+    f"?charset=utf8mb4"
 )
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
+engine = create_engine(
+    DB_URL,
+    echo=False,
+    pool_pre_ping=True,     # 연결 끊김 자동 복구
+)
 
-# DB 세션 의존성 주입 함수
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
